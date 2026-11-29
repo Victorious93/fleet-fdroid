@@ -3,30 +3,50 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [new-release]
+  schedule:
+    - cron: '23 8 * * *'
+  push:
+    branches: [main]
+    paths:
+      - apps.txt
+      - scripts/fetch_apks.py
+      - .github/workflows/update.yml
+  pull_request:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: fdroid
+  group: ${{ github.event_name == 'pull_request' && format('fdroid-pr-{0}', github.event.pull_request.number) || 'fdroid' }}
   cancel-in-progress: false
 jobs:
-  build:
+  test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+  build:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.apks.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source releases and download APKs
+        id: apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_RELEASES_URL: ${{ github.event_name == 'schedule' && 'https://victorious93.github.io/fleet-fdroid/release-assets.json' || '' }}
+        run: python3 scripts/fetch_apks.py
       - name: Install fdroidserver
+        if: steps.apks.outputs.publish == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq apksigner python3-venv
           python3 -m venv ~/fd && ~/fd/bin/pip install -q fdroidserver
           echo "$HOME/fd/bin" >> "$GITHUB_PATH"
           ~/fd/bin/fdroid --version
-      - name: Download latest APKs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/fetch_apks.py
       - name: Configure and run fdroid update
+        if: steps.apks.outputs.publish == 'true'
         env:
           KS_B64: ${{ secrets.FDROID_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
@@ -52,10 +72,16 @@ jobs:
           echo '<meta http-equiv="refresh" content="0; url=https://github.com/Victorious93/fleet-fdroid">' > site/index.html
           ls -la site/repo
       - uses: actions/upload-pages-artifact@v3
+        if: steps.apks.outputs.publish == 'true'
         with:
           path: site
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
