@@ -35,7 +35,7 @@ jobs:
         id: apks
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISHED_RELEASES_URL: ${{ github.event_name == 'schedule' && 'https://victorious93.github.io/fleet-fdroid/release-assets.json' || '' }}
+          PUBLISHED_RELEASES_URL: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && 'https://victorious93.github.io/fleet-fdroid/release-assets.json' || '' }}
         run: python3 scripts/fetch_apks.py
       - name: Install fdroidserver
         if: steps.apks.outputs.publish == 'true'
@@ -71,6 +71,17 @@ jobs:
           cp README.md site/index.md 2>/dev/null || true
           echo '<meta http-equiv="refresh" content="0; url=https://github.com/Victorious93/fleet-fdroid">' > site/index.html
           ls -la site/repo
+      - name: Check final site size
+        if: steps.apks.outputs.publish == 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          size = sum(path.stat().st_size for path in Path("site").rglob("*") if path.is_file())
+          if size > 1_000_000_000:
+              raise SystemExit(f"GitHub Pages site limit exceeded: {size:,} bytes")
+          print(f"GitHub Pages site size: {size:,} bytes")
+          PY
       - uses: actions/upload-pages-artifact@v3
         if: steps.apks.outputs.publish == 'true'
         with:

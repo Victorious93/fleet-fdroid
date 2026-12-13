@@ -36,13 +36,14 @@ The list lives in [`apps.txt`](apps.txt): pyra-claw, victorgps, EDL-Commander, m
 
 ## Refreshing the index
 
-A daily check compares the selected GitHub release APKs with those used for the published index and rebuilds when the selection changes. A rebuild also runs when:
+A daily check and relevant pushes to `main` compare the selected GitHub release APKs with those already published, and skip the rebuild if selection has not changed. A rebuild also runs when:
 
 - Someone runs the workflow manually (Actions → *Update F-Droid repo* → Run workflow).
 - A `repository_dispatch` event of type `new-release` arrives after a tracked app publishes an APK.
-- A change to the app list, APK downloader, or update workflow lands on `main`.
 
 For each tracked fleet app release, send the release notification and verify that the Pages deployment succeeds. The daily check also picks up releases that arrive without a notification.
+
+The workflow leaves room for signed indexes and icons under the [1 GB GitHub Pages site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). If the selected APKs exceed 975 MB, it refuses to replace the existing repository rather than silently dropping an app.
 
 ### Optional: trigger from a source repo on release
 
