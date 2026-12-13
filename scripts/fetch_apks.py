@@ -10,6 +10,8 @@ from pathlib import Path
 
 OWNER = os.environ.get("OWNER", "Victorious93")
 TOKEN = os.environ.get("GH_TOKEN", "")
+# GitHub Pages has a 1 GB site cap. Reserve space for icons and signed indexes.
+MAX_PAGES_APK_BYTES = 975_000_000
 
 
 def read_json(url, headers=None):
@@ -46,6 +48,7 @@ def select_assets():
     if TOKEN:
         headers["Authorization"] = f"Bearer {TOKEN}"
     assets = {}
+    total_bytes = 0
     for line in Path("apps.txt").read_text(encoding="utf-8").splitlines():
         repo = line.strip()
         if not repo or repo.startswith("#"):
@@ -57,6 +60,15 @@ def select_assets():
         if asset is None:
             print(f"SKIP {repo}: no supported release APK")
             continue
+        size = asset.get("size")
+        if type(size) is not int or size <= 0:
+            raise ValueError(f"Missing or invalid release asset size for {repo}")
+        total_bytes += size
+        if total_bytes > MAX_PAGES_APK_BYTES:
+            raise ValueError(
+                f"GitHub Pages APK budget exceeded: at least {total_bytes:,} bytes; "
+                f"limit {MAX_PAGES_APK_BYTES:,}. Published repository left unchanged."
+            )
         safe_tag = re.sub(r"[^A-Za-z0-9._-]", "_", tag)
         assets[f"{repo}-{safe_tag}.apk"] = {
             "id": asset["id"],
