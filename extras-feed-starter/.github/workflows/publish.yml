@@ -1,0 +1,85 @@
+name: Publish verified F-Droid Extras
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fdroid-extras
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'Victorious93/fleet-fdroid-extras' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - name: Install the Android and F-Droid verification tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aapt apksigner default-jdk-headless python3-venv
+          python3 -m venv "$RUNNER_TEMP/fdroid"
+          "$RUNNER_TEMP/fdroid/bin/pip" install -q 'fdroidserver==2.4.6'
+      - name: Verify and stage the pinned public APKs
+        run: python3 scripts/fetch_verified.py
+      - name: Sign the separate Extras index
+        env:
+          KEY_B64: ${{ secrets.EXTRAS_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.EXTRAS_KEYSTORE_PASS }}
+          FINGERPRINT: ${{ vars.EXTRAS_FINGERPRINT }}
+        run: |
+          set -eu
+          umask 077
+          trap 'rm -f extras.p12 config.yml' EXIT
+          test -n "$KEY_B64" && test -n "$KEY_PASS"
+          printf '%s' "$FINGERPRINT" | grep -Eq '^[A-F0-9]{64}$'
+          printf '%s' "$KEY_B64" | base64 -d > extras.p12
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          settings = {
+              "repo_url": "https://victorious93.github.io/fleet-fdroid-extras/repo",
+              "repo_name": "Victorious Fleet Extras",
+              "repo_description": "VictorSuite, VictorLink64, and Victor Zombies, from verified public GitHub releases.",
+              "keystore": "extras.p12",
+              "repo_keyalias": "fleetextras",
+              "keystorepass": os.environ["KEY_PASS"],
+              "keypass": os.environ["KEY_PASS"],
+              "keydname": "CN=Victorious Fleet Extras",
+              "archive_older": 0,
+          }
+          Path("config.yml").write_text(json.dumps(settings))
+          PY
+          "$RUNNER_TEMP/fdroid/bin/fdroid" update --create-metadata --pretty --use-date-from-apk
+          python3 scripts/check_index.py
+      - name: Reject a site above the hosting limit
+        run: |
+          mkdir -p site
+          mv repo site/repo
+          printf '%s\n' '<!doctype html><title>Victorious Fleet Extras</title><h1>Victorious Fleet Extras</h1><p>Add the signed repository link from the GitHub README to F-Droid.</p>' > site/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          size = sum(p.stat().st_size for p in Path("site").rglob("*") if p.is_file())
+          if size > 1_000_000_000:
+              raise SystemExit("GitHub Pages site size exceeded")
+          print(f"Verified staging size: {size:,} bytes")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

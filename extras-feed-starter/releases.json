@@ -1,0 +1,35 @@
+[
+  {
+    "repository": "VictorLink64",
+    "tag": "v0.3.2-debug",
+    "filename": "link64.apk",
+    "url": "https://github.com/Victorious93/VictorLink64/releases/download/v0.3.2-debug/VictorLink64-0.3.2-debug.apk",
+    "size": 107091015,
+    "sha256": "47a856b1b24d0b869469637c8c1af268e00229e6da5a7252c7d6bc64bac96b75",
+    "package_id": "org.victoriousframework.victorlink64.debug",
+    "version_code": 255,
+    "signer": "6f46772ab4c1e02f12f3ed9d7a65fdcd6132b271d90775ff5a159a6855c92d4d"
+  },
+  {
+    "repository": "victorops-zombies",
+    "tag": "v10.9-polish-test",
+    "filename": "zombies.apk",
+    "url": "https://github.com/Victorious93/victorops-zombies/releases/download/v10.9-polish-test/victor-zombies-v10.9.0-polish-test.apk",
+    "size": 213960174,
+    "sha256": "9e38c930d005f1122ea4bd3661f51a8ed15e303595a74972c5829754a20a18d0",
+    "package_id": "com.victorious.zombie",
+    "version_code": 19,
+    "signer": "65ddb24bef1ef8e8d7191fe82916561ae71ab77b4a00ba7204c5941332dd0766"
+  },
+  {
+    "repository": "VictorSuite",
+    "tag": "v0.118.3.65",
+    "filename": "suite.apk",
+    "url": "https://github.com/Victorious93/VictorSuite/releases/download/v0.118.3.65/termux-app_apt-android-7-release_universal.apk",
+    "size": 177228005,
+    "sha256": "ff23470f1d6ba0aec69667e142650db5e8313bdb5b52bf01a2234360455f6143",
+    "package_id": "com.termux",
+    "version_code": 127,
+    "signer": "8cbf09aa5d0d246b5a97c95d2e70dc0c5f5bd3338c399a97889109a10dce1980"
+  }
+]

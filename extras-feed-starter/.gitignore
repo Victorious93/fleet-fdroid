@@ -1,0 +1,7 @@
+*.p12
+*.apk
+config.yml
+site/
+repo/
+metadata/
+__pycache__/
