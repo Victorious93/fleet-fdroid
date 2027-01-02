@@ -32,7 +32,7 @@ https://victorious93.github.io/fleet-fdroid/repo?fingerprint=C436CD94369BA50B041
 
 ## Apps
 
-The list lives in [`apps.txt`](apps.txt): pyra-claw, victorgps, EDL-Commander, matchvictorious, victorious-mesh, victorlaunch, victormango, victortaskbar, victorsms, victorspoof, File-Manager, droidcommand-AI, rootforge-os and Victorious-Keyboard. For each, the newest release (prereleases included) that has an `.apk` asset is used. For multi-ABI releases a universal APK is preferred, then `arm64-v8a`. An app only appears once it has a release with an APK.
+The list lives in [`apps.txt`](apps.txt): VictorHub (formerly pyra-claw), victorgps, EDL-Commander, matchvictorious, victorious-mesh, victorlaunch, victormango, victortaskbar, victorsms, victorspoof, File-Manager, droidcommand-AI, rootforge-os and Victorious-Keyboard. For each, the newest release (prereleases included) that has an `.apk` asset is used. For multi-ABI releases a universal APK is preferred, then `arm64-v8a`. An app only appears once it has a release with an APK.
 
 ## Refreshing the index
 
